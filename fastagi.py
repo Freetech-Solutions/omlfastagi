@@ -479,7 +479,8 @@ class FastAGIServer(threading.Thread):
 
             # Realizar la solicitud POST con manejo de errores
             root_logger.debug(f"Sending notification to {url} with data: {data}")
-            response = requests.post(url, data=data, verify=False, timeout=5)
+            headers = {'X-OML-INTERNAL-SECRET': os.environ.get('OML_INTERNAL_SECRET', '')}
+            response = requests.post(url, data=data, headers=headers, verify=False, timeout=5)
             response.raise_for_status()
 
             # Registrar la respuesta
