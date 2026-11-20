@@ -11,6 +11,17 @@ container-image-dev:
   image: docker:20.10.15-alpine3.15
   stage: build
   before_script:
+    - |-
+      # If IMAGE_VERSION is empty, calculate default
+      if [ -z "${IMAGE_VERSION}" ]; then
+        IMAGE_VERSION="$(date +%Y%m%d)-${CI_COMMIT_SHORT_SHA}"
+      fi
+      # Validate Docker tag format before any build/login/push
+      if ! printf '%s' "${IMAGE_VERSION}" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then
+        echo "Invalid IMAGE_VERSION: '${IMAGE_VERSION}'. Allowed: letters, digits, '_', '.', '-' (max 128, cannot start with '.' or '-')." >&2
+        exit 1
+      fi
+      echo "Using IMAGE_VERSION=${IMAGE_VERSION}"
     - apk add --no-cache docker-cli-buildx
   script:
     - >-
@@ -20,18 +31,14 @@ container-image-dev:
       --target=run
       .
     - |-
-      # If IMAGE_VERSION is empty, calculate default
-      if [ -z "${IMAGE_VERSION}" ]; then
-        IMAGE_VERSION="$(date +%Y%m%d)-${CI_COMMIT_SHORT_SHA}"
-      fi
       if [ "${CI_COMMIT_BRANCH}" == "main" ]; then
         echo "${DOCKER_SECRET}" | docker login --username "${DOCKER_USERNAME}" --password-stdin
-        docker tag run omnileads/fastagi:$IMAGE_VERSION
-        docker push docker.io/omnileads/fastagi:$IMAGE_VERSION
+        docker tag run "omnileads/fastagi:${IMAGE_VERSION}"
+        docker push "docker.io/omnileads/fastagi:${IMAGE_VERSION}"
       else
         echo "${DOCKER_PASSWORD}" | docker login --username "${DOCKER_USER}" --password-stdin
-        docker tag run freetechsolutions/fastagi:$IMAGE_VERSION
-        docker push docker.io/freetechsolutions/fastagi:$IMAGE_VERSION
-      fi  
+        docker tag run "freetechsolutions/fastagi:${IMAGE_VERSION}"
+        docker push "docker.io/freetechsolutions/fastagi:${IMAGE_VERSION}"
+      fi
   only:
     - web
