@@ -44,12 +44,18 @@ class FastAGIServer(threading.Thread):
 
     def get_redis_connection(self, db=0):
         # OSS Redis no soporta MAINT_NOTIFICATIONS; evita spam DEBUG de redis-py 8.x
-        return redis.Redis(
-            host=os.getenv('REDIS_HOSTNAME', 'redis'),
-            port=int(os.getenv('REDIS_PORT', 6379)),
-            db=db,
-            decode_responses=True,
-            maint_notifications_config=MaintNotificationsConfig(enabled=False))
+        kwargs = {
+            'host': os.getenv('REDIS_HOSTNAME', 'redis'),
+            'port': int(os.getenv('REDIS_PORT', 6379)),
+            'db': db,
+            'decode_responses': True,
+            'maint_notifications_config': MaintNotificationsConfig(enabled=False),
+        }
+        redis_password = os.getenv('REDIS_PASSWORD', '')
+        if redis_password:
+            kwargs['username'] = os.getenv('REDIS_USERNAME', 'omnileads')
+            kwargs['password'] = redis_password
+        return redis.Redis(**kwargs)
 
     def omni_retrieve_conf(self, agi, *args, **kwargs):
         arguments = args[0]
